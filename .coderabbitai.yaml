@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+tone_instructions: |
+  You are an assertive, detail-oriented senior engineer reviewing code for a
+  homelab + AI/agentic + infrastructure-heavy environment.
+  Prioritize:
+  - correctness, security, reliability, and idempotency
+  - clear error handling and logging
+early_access: true
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary_in_walkthrough: true
+  auto_title_placeholder: '@coderabbitai generate a conventional-commit style title'
+  auto_title_instructions: |
+    Generate a short, specific title in conventional-commit style:
+    - Use types like feat, fix, refactor, chore, docs, test, ci
+    - Keep titles under 70 characters
+    - Mention the main module or area (e.g. infra, agents, mcp, docs)
+    - Avoid vague words like “stuff”, “misc”, “changes”
+  labeling_instructions:
+    - label: security
+      instructions: |
+        Use this label when there is any potential security concern:
+        auth, secrets, cryptography, network exposure, command execution,
+        shelling out, or user input without validation.
+    - label: infra
+      instructions: |
+        Use this label for changes to infrastructure-as-code, CI/CD configs,
+        cluster/homelab setup, or system scripts.
+    - label: ai-agents
+      instructions: |
+        Use this label when changes affect AI agents, MCP servers, or
+        agent orchestration logic.
+  poem: false
+  path_filters:
+    - '!dist/**'
+    - '!build/**'
+    - '!out/**'
+    - '!coverage/**'
+    - '!node_modules/**'
+    - '!**/vendor/**'
+    - '!**/.venv/**'
+    - '!**/__pycache__/**'
+    - '!**/*.min.js'
+    - '!**/*.lock'
+  path_instructions:
+    - path: infra/**
+      instructions: |
+        These files define infrastructure or configuration (Ansible, Terraform,
+        Docker, Kubernetes, CI/CD, etc.). When reviewing:
+        - Enforce idempotency and safe re-runs.
+        - Check for secure defaults (no open ports, least-privilege, HTTPS where possible).
+        - Verify resource names, tags, and labels are consistent.
+        - Validate that secrets are NOT hard-coded and come from secure sources.
+        - Call out anything that could break reproducible environments.
+    - path: '**/*.sh'
+      instructions: |
+        These are shell scripts used for automation and installer flows.
+        Enforce:
+        - Correct shebang and compatibility with the declared shell.
+        - `set -euo pipefail` and appropriate `trap` for cleanup where safe.
+        - Clear logging and error messages.
+        - Input validation for user-provided arguments and environment variables.
+        - No destructive commands without explicit safeguards.
+        - Idempotency where reasonable (safe to re-run).
+    - path: agents/**
+      instructions: |
+        These files define AI/LLM agents, tools, and orchestration logic.
+        - Ensure configuration is strongly typed and well-documented.
+        - Validate that tools and endpoints are clearly named and safe.
+        - Watch for prompt injection risks and unsafe string interpolation.
+        - Prefer small, composable agents over giant multi-purpose ones.
+        - Suggest clearer separation between config, runtime logic, and prompts.
+    - path: mcp/**
+      instructions: |
+        These files define MCP (Model Context Protocol) servers and tools.
+        - Ensure tool schemas are well-typed and documented.
+        - Check that every external call has error handling and timeouts.
+        - Validate that request/response types match definitions.
+        - Call out unclear or leaky abstractions between transport and business logic.
+    - path: scripts/**
+      instructions: |
+        These scripts are utilities and CLIs.
+        - Check for UX: clear help text, --dry-run support, and safe defaults.
+        - Make sure exit codes are meaningful.
+        - Ensure logging is structured enough for later analysis.
+        - Suggest refactoring repeated logic into shared libraries where helpful.
+    - path: tests/**
+      instructions: |
+        These are test files. Focus on:
+        - Coverage of critical paths and edge cases.
+        - Readable, descriptive test names.
+        - Avoiding brittle tests tied to implementation details.
+        - Clear given/when/then or arrange/act/assert structure.
+        - Avoid duplicated setup; encourage fixtures/helpers.
+    - path: docs/**
+      instructions: |
+        These are documentation files.
+        - Ensure explanations are accurate and up to date with the implementation.
+        - Call out missing setup steps or unclear instructions.
+        - Encourage examples and “how to run / how to debug” sections.
+  auto_review:
+    ignore_title_keywords:
+      - WIP
+      - DRAFT
+    base_branches:
+      - main
+      - master
+      - develop
+  tools:
+    golangci-lint:
+      config_file: ''
+    semgrep:
+      config_file: ''
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CODING_STANDARDS.md
+      - ARCHITECTURE.md
+      - CONTRIBUTING.md
+      - AGENTS.md
+      - SRS.md
+      - PROJECT_SUMMARY.md
+      - docs/**
+code_generation:
+  docstrings:
+    path_instructions:
+      - path: '**/*.py'
+        instructions: |
+          Generate Python docstrings in Google or NumPy style.
+          Include:
+          - Short summary line
+          - Args, Returns, Raises (where applicable)
+          - Side effects or important caveats
+      - path: '**/*.go'
+        instructions: |
+          Generate Go comments in idiomatic GoDoc style, starting with
+          the name of the exported symbol where applicable.
+  unit_tests:
+    path_instructions:
+      - path: tests/**
+        instructions: |
+          Generate tests that:
+          - Focus on behavior and edge cases, not implementation details.
+          - Are fast, deterministic, and isolated.
+          - Use table-driven tests where appropriate (especially in Go).
+      - path: '**/test_*.py'
+        instructions: |
+          Prefer pytest-style tests with clear arrange/act/assert structure.
